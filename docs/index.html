@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VideoSPRO — Apple Silicon Medya &amp; AI Stüdyosu</title>
+  <meta name="description" content="Metal GPU, CoreML ANE ve VideoToolbox destekli yerel macOS medya dönüştürücü, AI video/görsel stüdyosu, 12'li toolbox ve ScreenCaptureKit kaydedici." />
+  <link rel="icon" type="image/png" href="assets/videospro-logo.png" />
+  <style>
+    :root {
+      --bg-base: #09090b;
+      --bg-panel: #111214;
+      --bg-elevated: #17191d;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f4f6;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --blue: #0a84ff;
+      --blue-soft: rgba(10, 132, 255, 0.14);
+      --emerald: #30d158;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -120px, rgba(10, 132, 255, 0.16), transparent 65%),
+        var(--bg-base);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .btn:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(10, 132, 255, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: #1c8fff;
+      border-color: #1c8fff;
+    }
+
+    .btn-sm { padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 64px;
+      text-align: center;
+    }
+
+    .hero-icon {
+      width: 136px;
+      height: 136px;
+      margin: 0 auto 24px;
+      display: block;
+      filter: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.65));
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(10, 132, 255, 0.35);
+      background: var(--blue-soft);
+      color: #7cc0ff;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px rgba(48, 209, 88, 0.7);
+    }
+
+    h1 {
+      font-size: clamp(36px, 5.4vw, 56px);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .hero-sub {
+      max-width: 680px;
+      margin: 0 auto 30px;
+      font-size: 17px;
+      color: var(--text-secondary);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 22px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Sections */
+    section { padding: 56px 0; }
+
+    .section-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 32px;
+    }
+
+    .section-head h2 {
+      font-size: 30px;
+      letter-spacing: -0.025em;
+      margin-bottom: 8px;
+    }
+
+    .section-head p { color: var(--text-secondary); font-size: 15px; }
+
+    /* Interactive module tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .tab-btn {
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+    .tab-btn.active {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: start; }
+
+    .panel h3 { font-size: 22px; letter-spacing: -0.02em; margin-bottom: 10px; }
+    .panel p.lead { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 16px; }
+
+    .feature-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .feature-list li {
+      display: flex;
+      gap: 10px;
+      font-size: 14px;
+      color: #d4d4d8;
+    }
+
+    .check {
+      color: var(--blue);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .spec-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .spec-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .spec-label { color: var(--text-muted); }
+    .spec-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #e4e4e7;
+      text-align: right;
+    }
+
+    /* Architecture grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+
+    .card-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    .card h3 { font-size: 17px; margin-bottom: 8px; }
+    .card p { font-size: 13.5px; color: var(--text-secondary); }
+
+    /* Security grid */
+    .sec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .sec-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .sec-card h4 {
+      font-size: 15px;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge-ok {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(48, 209, 88, 0.12);
+      color: var(--emerald);
+      border: 1px solid rgba(48, 209, 88, 0.25);
+    }
+
+    .sec-card p { font-size: 13.5px; color: var(--text-secondary); }
+
+    /* Code blocks */
+    .code-wrap {
+      position: relative;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: #e4e4e7;
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { color: var(--text); border-color: var(--blue); }
+
+    .install-steps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--blue-soft);
+      color: #7cc0ff;
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 8px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 42px;
+      margin-top: 32px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .foot a:hover { color: var(--text); }
+
+    @media (max-width: 820px) {
+      .nav-links { display: none; }
+      .tab-panel.active, .grid-3, .sec-grid, .install-steps { grid-template-columns: 1fr; }
+      .hero { padding: 48px 0 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <img src="assets/videospro-logo.png" alt="VideoSPRO logosu" />
+        <span>VideoSPRO</span>
+      </a>
+      <nav class="nav-links" aria-label="Sayfa bölümleri">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#mimari">Mimari</a>
+        <a href="#guvenlik">Güvenlik</a>
+        <a href="#kurulum">Kurulum</a>
+      </nav>
+      <a class="btn btn-primary btn-sm" href="https://github.com/engozg/VideoSPRO/releases/latest">DMG İndir</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <img class="hero-icon" src="assets/videospro-icon.png" alt="VideoSPRO macOS uygulama ikonu" />
+      <div class="pill"><span class="dot"></span> v1.0.0 · macOS 14+ Apple Silicon</div>
+      <h1>Apple Silicon için Yerel<br />Medya &amp; AI Stüdyosu</h1>
+      <p class="hero-sub">
+        Metal GPU, CoreML Neural Engine ve VideoToolbox donanım hızlandırmasını tek bir güvenlik sertleştirmeli Pro Studio arayüzünde birleştirir. Sıfır bulut yüklemesi, sıfır CDN, tam kontrol.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/engozg/VideoSPRO/releases/latest">v1.0.0 DMG İndir (arm64)</a>
+        <a class="btn" href="https://github.com/engozg/VideoSPRO">GitHub Deposu</a>
+      </div>
+      <div class="meta-strip">
+        <span>Swift 6 + Rust (Tauri v2) + React 19</span>
+        <span>•</span>
+        <span>Strict HTTPS &amp; SHA-256 Doğrulama</span>
+        <span>•</span>
+        <span>MIT Açık Kaynak</span>
+      </div>
+    </section>
+
+    <section id="ozellikler" class="container">
+      <div class="section-head">
+        <h2>6 Modül, Tek Stüdyo</h2>
+        <p>Her modül Apple Silicon mimarisinden en yüksek verimi alacak şekilde yerel olarak tasarlandı.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="VideoSPRO modülleri">
+        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="converter">Dönüştürücü</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="ai">AI Stüdyo</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="toolbox">12'li Toolbox</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="recorder">Ekran Kaydı</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="downloader">İndirici &amp; Metadata</button>
+      </div>
+
+      <div class="panel">
+        <div class="tab-panel active" id="tab-converter" role="tabpanel">
+          <div>
+            <h3>Level-3 GPU Dönüştürücü &amp; Auto Copy</h3>
+            <p class="lead">VideoToolbox donanımsal kodlama, sıfır kopyalı <code>scale_vt</code> ölçekleme ve kayıpsız yeniden paketleme ile yüksek hızda çıktı üretin.</p>
+            <ul class="feature-list">
+              <li><span class="check">✓</span><span>HEVC 10-bit (<code>p010le / hvc1</code>), H.264 VT, ProRes 422, SVT-AV1, VP9, GIF, AAC/FLAC/MP3</span></li>
+              <li><span class="check">✓</span><span>Otomatik <code>Auto Copy (-c copy)</code> kayıpsız akış aktarımı</span></li>
+              <li><span class="check">✓</span><span>Hedef MB dosya boyutu bitrate hesaplayıcısı ve toplu kuyruk</span></li>
+              <li><span class="check">✓</span><span><code>mov_text / srt</code> yumuşak altyazı geri dönüşü ve canlı FPS/hız telemetrisi</span></li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <div class="spec-row"><span class="spec-label">Donanım Motoru</span><span class="spec-val">VideoToolbox + scale_vt</span></div>
+            <div class="spec-row"><span class="spec-label">Güvenli Geri Dönüş</span><span class="spec-val">libx265 / libx264</span></div>
+            <div class="spec-row"><span class="spec-label">Canlı Telemetri</span><span class="spec-val">FPS · Hız · Bitrate</span></div>
+            <div class="spec-row"><span class="spec-label">Komut Çalıştırma</span><span class="spec-val">Argüman Dizisi (No Shell)</span></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-ai" role="tabpanel">
+          <div>
+            <h3>CoreML ANE &amp; Metal GPU AI Stüdyosu</h3>
+            <p class="lead">Apple Neural Engine ve Metal GPU üzerinde çalışan yerel modellerle video ve görselleri netleştirin, kare hızını artırın ve gürültüyü temizleyin.</p>
+            <ul class="feature-list">
+              <li><span class="check">✓</span><span>2x/4x Süper Çözünürlük (tam video + ses remux &amp; Toplu Görsel AI)</span></li>
+              <li><span class="check">✓</span><span>SSIM 0.70 sahne kesimi korumalı Optik Akış Kare Enterpolasyonu</span></li>
+              <li><span class="check">✓</span><span>Bölünmüş / Yan Yana yakınlaştırmalı (<code>%25–%400</code>) canlı karşılaştırma</span></li>
+              <li><span class="check">✓</span><span>Zaman çizelgesi In/Out kesim bayrakları, stabilizasyon ve FFT ses temizleme</span></li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <div class="spec-row"><span class="spec-label">Compute Units</span><span class="spec-val">MLComputeUnits.all</span></div>
+            <div class="spec-row"><span class="spec-label">Sahne Koruması</span><span class="spec-val">Accelerate/vDSP SSIM 0.70</span></div>
+            <div class="spec-row"><span class="spec-label">Model Doğrulama</span><span class="spec-val">Strict HTTPS + SHA-256</span></div>
+            <div class="spec-row"><span class="spec-label">Önizleme Motoru</span><span class="spec-val">Metal CIContext</span></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-toolbox" role="tabpanel">
+          <div>
+            <h3>12'li Video Toolbox &amp; Toplu Sıkıştırıcı</h3>
+            <p class="lead">Günlük düzenleme işlemlerini ayrı bir kurgu programına gerek kalmadan saniyeler içinde tamamlayın.</p>
+            <ul class="feature-list">
+              <li><span class="check">✓</span><span>Kırpma, döndürme/çevirme, lens/balık gözü düzeltme ve renk ayarları</span></li>
+              <li><span class="check">✓</span><span>Hız ve ses senkronizasyonu (<code>atempo</code> zinciri) + CoreText UTF-8 filigran</span></li>
+              <li><span class="check">✓</span><span>Birleştirme, bölme, kare yakalama, HLS (<code>m3u8</code>), kayıpsız MKV ve 3D→2D</span></li>
+              <li><span class="check">✓</span><span>Hedef MB veya yüzde (%) tabanlı toplu video sıkıştırma kuyruğu</span></li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <div class="spec-row"><span class="spec-label">Araç Sayısı</span><span class="spec-val">12 Yerleşik Araç</span></div>
+            <div class="spec-row"><span class="spec-label">Filigran Motoru</span><span class="spec-val">Swift CoreText PNG</span></div>
+            <div class="spec-row"><span class="spec-label">Akış Çıktısı</span><span class="spec-val">HLS (.m3u8) / MKV</span></div>
+            <div class="spec-row"><span class="spec-label">Sıkıştırma</span><span class="spec-val">Hedef MB / % Modu</span></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-recorder" role="tabpanel">
+          <div>
+            <h3>ScreenCaptureKit Ekran &amp; Kamera Kaydedici</h3>
+            <p class="lead">Harici sanal ses sürücüsü gerektirmeden macOS 14+ ScreenCaptureKit ile kristal netliğinde ekran, sistem sesi ve kamera kaydı alın.</p>
+            <ul class="feature-list">
+              <li><span class="check">✓</span><span>Tam ekran veya pencere + sistem sesi + mikrofon yakalama</span></li>
+              <li><span class="check">✓</span><span>Ekran + Webcam PiP (<code>CIContext</code> gerçek zamanlı birleştirme)</span></li>
+              <li><span class="check">✓</span><span>Sadece Ses (<code>.m4a</code>) kayıt modu ve 0/3/5 sn geri sayım</span></li>
+              <li><span class="check">✓</span><span>Sunum ve eğitim kayıtları için canlı işaretleme tuvali</span></li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <div class="spec-row"><span class="spec-label">Yakalama API</span><span class="spec-val">ScreenCaptureKit</span></div>
+            <div class="spec-row"><span class="spec-label">Kodlayıcı</span><span class="spec-val">AVAssetWriter (HEVC/H.264)</span></div>
+            <div class="spec-row"><span class="spec-label">Kamera PiP</span><span class="spec-val">AVCaptureSession + CI</span></div>
+            <div class="spec-row"><span class="spec-label">Sanal Sürücü</span><span class="spec-val">Gerekmez</span></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-downloader" role="tabpanel">
+          <div>
+            <h3>Medya İndirici &amp; Metadata Güvenlik Denetimi</h3>
+            <p class="lead">Güvenli <code>yt-dlp</code> entegrasyonu ve kayıpsız MP4/MKV/MOV etiketleme araçlarıyla medya arşivinizi düzenleyin.</p>
+            <ul class="feature-list">
+              <li><span class="check">✓</span><span>Kabuk enjeksiyonu olmadan argüman dizisiyle <code>yt-dlp</code> indirme</span></li>
+              <li><span class="check">✓</span><span><code>ffprobe</code> ile ayrıntılı video, ses ve konteyner akış denetimi</span></li>
+              <li><span class="check">✓</span><span><code>-c copy</code> ile kalite kaybı olmadan başlık/sanatçı/kapak düzenleme</span></li>
+              <li><span class="check">✓</span><span>Strict HTTPS iTunes Search API ile hızlı metadata zenginleştirme</span></li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <div class="spec-row"><span class="spec-label">İndirme Aracı</span><span class="spec-val">yt-dlp (No Shell)</span></div>
+            <div class="spec-row"><span class="spec-label">Etiket Yazma</span><span class="spec-val">Kayıpsız (-c copy)</span></div>
+            <div class="spec-row"><span class="spec-label">Metadata API</span><span class="spec-val">Strict HTTPS iTunes</span></div>
+            <div class="spec-row"><span class="spec-label">İnceleme</span><span class="spec-val">ffprobe + AVURLAsset</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mimari" class="container">
+      <div class="section-head">
+        <h2>A+B Hibrit Mimari</h2>
+        <p>Yerel Swift 6 performansı, Rust güvenliği ve kalibre edilmiş nötr grafit Pro Studio arayüzü.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-tag">Katman A · Native</div>
+          <h3>Swift 6 Motoru</h3>
+          <p><code>videospro-native</code> ikilisi uygulama paketi içinde taşınır. VideoToolbox, CoreML ANE, Metal/CoreImage, CoreText, vDSP SSIM ve ScreenCaptureKit işlemlerini yürütür.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">Katman B · Güvenlik</div>
+          <h3>Tauri v2 &amp; Rust</h3>
+          <p>Strict HTTPS model indirme, SHA-256 doğrulama, sıfır kabuk alt süreç yürütme, dosya sistemi yetkilendirme ve canlı JSONL ilerleme orkestrasyonunu üstlenir.</p>
+        </div>
+        <div class="card">
+          <div class="card-tag">Arayüz · Pro UI</div>
+          <h3>React 19 &amp; TypeScript</h3>
+          <p>Tamamen yerel (sıfır CDN) paketlenmiş nötr grafit (<code>#111214</code>) + macOS Pro Blue (<code>#0A84FF</code>) arayüzü, zaman çizelgesi ve yakınlaştırmalı karşılaştırma sunar.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="guvenlik" class="container">
+      <div class="section-head">
+        <h2>Güvenlik &amp; Gizlilik İlkeleri</h2>
+        <p>Tüm medya işleme cihazınızda gerçekleşir; güvenlik varsayılan olarak sertleştirilmiştir.</p>
+      </div>
+      <div class="sec-grid">
+        <div class="sec-card">
+          <h4>Strict HTTPS (TLS 1.3) <span class="badge-ok">Aktif</span></h4>
+          <p>Düz HTTP bağlantıları ve güvensiz model yönlendirmeleri Rust seviyesinde kesin olarak reddedilir.</p>
+        </div>
+        <div class="sec-card">
+          <h4>SHA-256 Model Bütünlüğü <span class="badge-ok">Aktif</span></h4>
+          <p>İndirilen her CoreML modeli <code>sha2</code> / <code>CryptoKit</code> ile doğrulanır; uyuşmazlıkta anında silinir.</p>
+        </div>
+        <div class="sec-card">
+          <h4>Sıfır Kabuk Yürütme <span class="badge-ok">Aktif</span></h4>
+          <p><code>ffmpeg</code>, <code>ffprobe</code>, <code>yt-dlp</code> ve <code>videospro-native</code> yalnızca argüman dizisiyle çağrılır.</p>
+        </div>
+        <div class="sec-card">
+          <h4>Sıfır CDN &amp; Minimal Yetki <span class="badge-ok">Aktif</span></h4>
+          <p>Tüm arayüz varlıkları yerel <code>dist/</code> içine paketlenir ve <code>plutil -lint</code> doğrulamalı <code>Entitlements.plist</code> ile korunur.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="kurulum" class="container">
+      <div class="section-head">
+        <h2>Hızlı Kurulum</h2>
+        <p>Apple Silicon (M1/M2/M3/M4/M5) ve macOS 14 Sonoma veya üzeri gerekir.</p>
+      </div>
+      <div class="install-steps">
+        <div class="card">
+          <h3><span class="step-num">1</span>DMG İndir ve Doğrula</h3>
+          <p>Releases sayfasından <code>VideoSPRO_1.0.0_aarch64.dmg</code> dosyasını indirip Uygulamalar klasörüne sürükleyin.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" type="button" data-copy="shasum -a 256 -c SHA256SUMS.txt">Kopyala</button>
+            <code>shasum -a 256 -c SHA256SUMS.txt</code>
+          </div>
+        </div>
+        <div class="card">
+          <h3><span class="step-num">2</span>Bağımlılıklar &amp; İlk Açılış</h3>
+          <p>Dönüştürücü/indirme için Homebrew araçlarını kurun ve ad-hoc imza için karantinayı temizleyin.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" type="button" data-copy="brew install ffmpeg yt-dlp && xattr -cr /Applications/VideoSPRO.app">Kopyala</button>
+            <code>brew install ffmpeg yt-dlp &amp;&amp; xattr -cr /Applications/VideoSPRO.app</code>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot">
+      <span>© 2026 engozg · VideoSPRO (MIT Lisansı)</span>
+      <div style="display:flex; gap:18px;">
+        <a href="https://github.com/engozg/VideoSPRO">Kaynak Kod</a>
+        <a href="https://github.com/engozg/VideoSPRO/releases/latest">Sürümler</a>
+        <a href="RCRAFT_ARCHITECTURE.md">Mimari</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const buttons = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".tab-panel");
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        panels.forEach((p) => p.classList.toggle("active", p.id === "tab-" + target));
+      });
+    });
+
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy || "");
+          const old = btn.textContent;
+          btn.textContent = "Kopyalandı";
+          setTimeout(() => (btn.textContent = old), 1400);
+        } catch {
+          btn.textContent = "Hata";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
