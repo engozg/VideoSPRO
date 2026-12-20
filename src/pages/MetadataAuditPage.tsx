@@ -1,9 +1,11 @@
 import { CheckCircle2, FileCheck2, FolderOpen, Search, ShieldCheck, Tags } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, deriveOutputPath, pickOpenFile } from "../api/tauri";
+import { useI18n } from "../i18n";
 import type { OnlineMetadataMatch, SecurityAuditSummary } from "../types/studio";
 
 export function MetadataAuditPage() {
+  const { t } = useI18n();
   const [inputPath, setInputPath] = useState("");
   const [outputPath, setOutputPath] = useState("");
   const [title, setTitle] = useState("");
@@ -38,7 +40,7 @@ export function MetadataAuditPage() {
       setGenre(tags.genre ?? "");
       setDate(tags.date ?? "");
       setDescription(tags.description ?? tags.comment ?? "");
-      setStatusMsg("Mevcut metadata etiketleri okundu.");
+      setStatusMsg(t("meta.tagsRead"));
     } catch (e) {
       setErrorMsg(String(e));
     }
@@ -46,7 +48,7 @@ export function MetadataAuditPage() {
 
   const handleSaveTags = async () => {
     if (!inputPath.trim() || !outputPath.trim()) {
-      setErrorMsg("Girdi ve yeni çıktı dosya yolunu belirtin.");
+      setErrorMsg(t("meta.errPaths"));
       return;
     }
     setErrorMsg(null);
@@ -60,7 +62,7 @@ export function MetadataAuditPage() {
         comment: null,
         description: description || null,
       });
-      setStatusMsg(`Metadata kayıpsız (-c copy) olarak yazıldı: ${saved}`);
+      setStatusMsg(t("meta.tagsSaved", { path: saved }));
     } catch (e) {
       setErrorMsg(String(e));
     }
@@ -92,10 +94,8 @@ export function MetadataAuditPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Metadata Stüdyosu &amp; RCRAFT Güvenlik Denetimi</h1>
-          <p className="page-desc">
-            Kayıpsız MP4/MKV/MOV etiketleme, strict HTTPS iTunes araması ve geleneksel masaüstü medya araçları vs VideoSPRO güvenlik karşılaştırması.
-          </p>
+          <h1 className="page-title">{t("meta.title")}</h1>
+          <p className="page-desc">{t("meta.desc")}</p>
         </div>
       </div>
 
@@ -104,74 +104,74 @@ export function MetadataAuditPage() {
 
       <div className="grid-2" style={{ marginBottom: 16 }}>
         <section className="glass-panel section-card">
-          <h2 className="section-title"><Tags size={15} color="var(--accent-cyan)" /> Kayıpsız Etiket Düzenleyici (-c copy)</h2>
+          <h2 className="section-title"><Tags size={15} color="var(--accent-cyan)" /> {t("meta.editorTitle")}</h2>
           <div className="field-group">
-            <label className="field-label" htmlFor="meta-in">Medya Dosyası</label>
+            <label className="field-label" htmlFor="meta-in">{t("meta.fileLabel")}</label>
             <div className="row">
               <input id="meta-in" className="input mono" value={inputPath} onChange={(e) => setInputPath(e.target.value)} placeholder="/Users/.../film.mp4" />
               <button
                 type="button"
                 className="btn"
                 onClick={async () => {
-                  const f = await pickOpenFile([{ name: "Medya", extensions: ["mp4", "mov", "m4v", "mkv", "m4a"] }]);
+                  const f = await pickOpenFile([{ name: t("common.media"), extensions: ["mp4", "mov", "m4v", "mkv", "m4a"] }]);
                   if (!f) return;
                   setInputPath(f);
                   setOutputPath(deriveOutputPath(f, "tagged", "mp4"));
                   await handleLoadTags(f);
                 }}
               >
-                <FolderOpen size={14} /> Seç
+                <FolderOpen size={14} /> {t("common.select")}
               </button>
-              <button type="button" className="btn" onClick={() => handleLoadTags()}>Oku</button>
+              <button type="button" className="btn" onClick={() => handleLoadTags()}>{t("common.read")}</button>
             </div>
           </div>
 
           <div className="field-group">
-            <label className="field-label" htmlFor="meta-out">Yeni Çıktı Yolu</label>
+            <label className="field-label" htmlFor="meta-out">{t("meta.outputLabel")}</label>
             <input id="meta-out" className="input mono" value={outputPath} onChange={(e) => setOutputPath(e.target.value)} />
           </div>
 
           <div className="grid-2">
             <div className="field-group">
-              <label className="field-label" htmlFor="meta-title">Başlık</label>
+              <label className="field-label" htmlFor="meta-title">{t("meta.fieldTitle")}</label>
               <input id="meta-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
             </div>
             <div className="field-group">
-              <label className="field-label" htmlFor="meta-artist">Sanatçı / Yönetmen</label>
+              <label className="field-label" htmlFor="meta-artist">{t("meta.fieldArtist")}</label>
               <input id="meta-artist" className="input" value={artist} onChange={(e) => setArtist(e.target.value)} />
             </div>
           </div>
 
           <div className="grid-3">
             <div className="field-group">
-              <label className="field-label" htmlFor="meta-album">Albüm / Seri</label>
+              <label className="field-label" htmlFor="meta-album">{t("meta.fieldAlbum")}</label>
               <input id="meta-album" className="input" value={album} onChange={(e) => setAlbum(e.target.value)} />
             </div>
             <div className="field-group">
-              <label className="field-label" htmlFor="meta-genre">Tür</label>
+              <label className="field-label" htmlFor="meta-genre">{t("meta.fieldGenre")}</label>
               <input id="meta-genre" className="input" value={genre} onChange={(e) => setGenre(e.target.value)} />
             </div>
             <div className="field-group">
-              <label className="field-label" htmlFor="meta-date">Yıl / Tarih</label>
+              <label className="field-label" htmlFor="meta-date">{t("meta.fieldDate")}</label>
               <input id="meta-date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
           </div>
 
           <button type="button" className="btn btn-primary" onClick={handleSaveTags}>
-            Etiketleri Kayıpsız Kaydet
+            {t("meta.saveBtn")}
           </button>
         </section>
 
         <section className="glass-panel section-card">
-          <h2 className="section-title"><Search size={15} color="var(--accent-indigo)" /> Strict HTTPS iTunes Store Arama</h2>
+          <h2 className="section-title"><Search size={15} color="var(--accent-indigo)" /> {t("meta.itunesTitle")}</h2>
           <div className="row" style={{ marginBottom: 12 }}>
-            <input className="input" placeholder="Film, dizi veya parça adı..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <input className="input" placeholder={t("meta.itunesPlaceholder")} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             <select className="select" style={{ maxWidth: 130 }} value={searchEntity} onChange={(e) => setSearchEntity(e.target.value)}>
-              <option value="movie">Film</option>
-              <option value="tvEpisode">Dizi Bölümü</option>
-              <option value="musicTrack">Müzik</option>
+              <option value="movie">{t("meta.entityMovie")}</option>
+              <option value="tvEpisode">{t("meta.entityTv")}</option>
+              <option value="musicTrack">{t("meta.entityMusic")}</option>
             </select>
-            <button type="button" className="btn" onClick={handleOnlineSearch}>Ara</button>
+            <button type="button" className="btn" onClick={handleOnlineSearch}>{t("common.search")}</button>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 230, overflowY: "auto" }}>
@@ -196,7 +196,7 @@ export function MetadataAuditPage() {
                     setDescription(m.description ?? "");
                   }}
                 >
-                  Uygula
+                  {t("common.apply")}
                 </button>
               </div>
             ))}
@@ -206,51 +206,51 @@ export function MetadataAuditPage() {
 
       <div className="grid-2">
         <section className="glass-panel section-card">
-          <h2 className="section-title"><ShieldCheck size={15} color="var(--accent-emerald)" /> RCRAFT Güvenlik &amp; Mimari Denetim Tablosu</h2>
+          <h2 className="section-title"><ShieldCheck size={15} color="var(--accent-emerald)" /> {t("meta.auditTitle")}</h2>
           <table className="audit-table">
             <thead>
               <tr>
-                <th>Denetim Alanı</th>
-                <th>Geleneksel Araçlar</th>
+                <th>{t("meta.colArea")}</th>
+                <th>{t("meta.colLegacy")}</th>
                 <th>VideoSPRO RCRAFT</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Ağ Güvenliği (ATS)</td>
+                <td>{t("meta.rowAts")}</td>
                 <td style={{ color: "var(--accent-rose)" }}>NSAllowsArbitraryLoads: true</td>
                 <td style={{ color: "var(--accent-emerald)" }}>{audit?.https_only_models ? "Strict HTTPS (TLS 1.3)" : "..."}</td>
               </tr>
               <tr>
-                <td>Model Bütünlüğü</td>
+                <td>{t("meta.rowIntegrity")}</td>
                 <td style={{ color: "var(--accent-rose)" }}>MD5</td>
                 <td style={{ color: "var(--accent-emerald)" }}>{audit?.sha256_verification ? "SHA-256" : "..."}</td>
               </tr>
               <tr>
-                <td>Entitlements</td>
-                <td style={{ color: "var(--accent-rose)" }}>Geçersiz blob (yok sayılıyor)</td>
-                <td style={{ color: "var(--accent-emerald)" }}>{audit?.entitlements_valid ? "Geçerli plutil XML" : "..."}</td>
+                <td>{t("meta.rowEntitlements")}</td>
+                <td style={{ color: "var(--accent-rose)" }}>{t("meta.legacyBlob")}</td>
+                <td style={{ color: "var(--accent-emerald)" }}>{audit?.entitlements_valid ? t("meta.validXml") : "..."}</td>
               </tr>
               <tr>
-                <td>CoreML Birimleri</td>
-                <td style={{ color: "var(--accent-amber)" }}>Sabit CPUAndGPU (ANE kapalı)</td>
+                <td>{t("meta.rowCoreml")}</td>
+                <td style={{ color: "var(--accent-amber)" }}>{t("meta.legacyCoreml")}</td>
                 <td style={{ color: "var(--accent-emerald)" }}>{audit?.coreml_compute_units ?? "MLComputeUnits.all"}</td>
               </tr>
               <tr>
-                <td>Ses/Ekran Yakalama</td>
-                <td style={{ color: "var(--accent-amber)" }}>2016 BGM sanal sürücüsü</td>
-                <td style={{ color: "var(--accent-emerald)" }}>Doğrudan ScreenCaptureKit</td>
+                <td>{t("meta.rowCapture")}</td>
+                <td style={{ color: "var(--accent-amber)" }}>{t("meta.legacyCapture")}</td>
+                <td style={{ color: "var(--accent-emerald)" }}>{t("meta.newCapture")}</td>
               </tr>
             </tbody>
           </table>
         </section>
 
         <section className="glass-panel section-card">
-          <h2 className="section-title"><FileCheck2 size={15} color="var(--accent-cyan)" /> Yerel SHA-256 Bütünlük Doğrulayıcı</h2>
+          <h2 className="section-title"><FileCheck2 size={15} color="var(--accent-cyan)" /> {t("meta.shaTitle")}</h2>
           <div className="field-group">
-            <label className="field-label" htmlFor="sha-file">Dosya Yolu</label>
+            <label className="field-label" htmlFor="sha-file">{t("meta.shaFileLabel")}</label>
             <div className="row">
-              <input id="sha-file" className="input mono" value={shaTarget} onChange={(e) => setShaTarget(e.target.value)} placeholder="/Users/.../dosya.mlpackage" />
+              <input id="sha-file" className="input mono" value={shaTarget} onChange={(e) => setShaTarget(e.target.value)} placeholder="/Users/.../model.mlpackage" />
               <button
                 type="button"
                 className="btn"
@@ -259,16 +259,16 @@ export function MetadataAuditPage() {
                   if (f) setShaTarget(f);
                 }}
               >
-                Seç
+                {t("common.select")}
               </button>
             </div>
           </div>
           <div className="field-group">
-            <label className="field-label" htmlFor="sha-exp">Beklenen SHA-256 (İsteğe Bağlı)</label>
-            <input id="sha-exp" className="input mono" value={shaExpected} onChange={(e) => setShaExpected(e.target.value)} placeholder="64 karakterlik hex özeti" />
+            <label className="field-label" htmlFor="sha-exp">{t("meta.shaExpLabel")}</label>
+            <input id="sha-exp" className="input mono" value={shaExpected} onChange={(e) => setShaExpected(e.target.value)} placeholder={t("meta.shaExpPlaceholder")} />
           </div>
           <button type="button" className="btn btn-primary" onClick={handleCheckSha256}>
-            <CheckCircle2 size={14} /> SHA-256 Hesapla &amp; Doğrula
+            <CheckCircle2 size={14} /> {t("meta.shaBtn")}
           </button>
 
           {shaResult && (
@@ -276,7 +276,7 @@ export function MetadataAuditPage() {
               <div className="mono" style={{ fontSize: "11.5px", wordBreak: "break-all" }}>{shaResult.sha256}</div>
               {shaResult.verified !== null && (
                 <div style={{ marginTop: 4, fontWeight: 600 }}>
-                  {shaResult.verified ? "Bütünlük doğrulandı (Eşleşti)." : "UYARI: SHA-256 eşleşmedi!"}
+                  {shaResult.verified ? t("meta.shaOk") : t("meta.shaFail")}
                 </div>
               )}
             </div>

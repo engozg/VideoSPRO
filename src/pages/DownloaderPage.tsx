@@ -1,9 +1,11 @@
 import { Download, FolderOpen, Globe, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, formatBytes, formatDuration, pickDirectory } from "../api/tauri";
+import { useI18n } from "../i18n";
 import type { DownloadInspectResult } from "../types/studio";
 
 export function DownloaderPage() {
+  const { t } = useI18n();
   const [url, setUrl] = useState("");
   const [proxy, setProxy] = useState("");
   const [outputDir, setOutputDir] = useState("");
@@ -22,17 +24,17 @@ export function DownloaderPage() {
 
   const handleInspect = async () => {
     if (!url.trim()) {
-      setErrorMsg("Lütfen geçerli bir http:// veya https:// medya URL'si girin.");
+      setErrorMsg(t("dl.errUrl"));
       return;
     }
     setBusy(true);
     setErrorMsg(null);
-    setStatusMsg("Bağlantı yt-dlp ile çözümleniyor...");
+    setStatusMsg(t("dl.statusInspecting"));
     try {
       const res = await api.inspectDownloadUrl(url.trim(), proxy.trim() || null);
       setInspect(res);
       setSelectedFormat(res.formats[0]?.format_id ?? "");
-      setStatusMsg(`Bulundu: ${res.title}`);
+      setStatusMsg(t("dl.statusFound", { title: res.title }));
     } catch (e) {
       setErrorMsg(String(e));
       setStatusMsg(null);
@@ -45,7 +47,7 @@ export function DownloaderPage() {
     if (!url.trim()) return;
     setBusy(true);
     setErrorMsg(null);
-    setStatusMsg("İndirme ve FFmpeg birleştirme başlatıldı...");
+    setStatusMsg(t("dl.statusStarted"));
     try {
       const path = await api.startDownload({
         url: url.trim(),
@@ -54,7 +56,7 @@ export function DownloaderPage() {
         audio_only: audioOnly,
         proxy: proxy.trim() || null,
       });
-      setStatusMsg(`İndirme tamamlandı: ${path}`);
+      setStatusMsg(t("dl.statusDone", { path }));
     } catch (e) {
       setErrorMsg(String(e));
     } finally {
@@ -66,13 +68,11 @@ export function DownloaderPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Medya İndirici</h1>
-          <p className="page-desc">
-            Kabuk enjeksiyonu olmadan doğrudan yt-dlp + FFmpeg birleştirme ile video, playlist ve ses indirme.
-          </p>
+          <h1 className="page-title">{t("dl.title")}</h1>
+          <p className="page-desc">{t("dl.desc")}</p>
         </div>
         <button type="button" className="btn btn-primary" onClick={handleDownload} disabled={busy || !url.trim()}>
-          <Download size={15} /> {busy ? "İndiriliyor..." : "İndirmeyi Başlat"}
+          <Download size={15} /> {busy ? t("dl.busy") : t("dl.start")}
         </button>
       </div>
 
@@ -80,20 +80,20 @@ export function DownloaderPage() {
       {statusMsg && <div className="alert-box ok" style={{ marginBottom: 14 }}>{statusMsg}</div>}
 
       <section className="glass-panel section-card" style={{ marginBottom: 16 }}>
-        <h2 className="section-title"><Globe size={15} color="var(--accent-cyan)" /> URL Analizi ve Çıktı Konumu</h2>
+        <h2 className="section-title"><Globe size={15} color="var(--accent-cyan)" /> {t("dl.sectionTitle")}</h2>
         <div className="field-group">
-          <label className="field-label" htmlFor="dl-url">Medya / Oynatma Listesi URL</label>
+          <label className="field-label" htmlFor="dl-url">{t("dl.urlLabel")}</label>
           <div className="row">
             <input id="dl-url" className="input mono" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
             <button type="button" className="btn" onClick={handleInspect} disabled={busy}>
-              <Search size={14} /> Formatları Çözümle
+              <Search size={14} /> {t("dl.inspectBtn")}
             </button>
           </div>
         </div>
 
         <div className="grid-2">
           <div className="field-group">
-            <label className="field-label" htmlFor="dl-dir">İndirme Klasörü</label>
+            <label className="field-label" htmlFor="dl-dir">{t("dl.dirLabel")}</label>
             <div className="row">
               <input id="dl-dir" className="input mono" value={outputDir} onChange={(e) => setOutputDir(e.target.value)} />
               <button
@@ -110,14 +110,14 @@ export function DownloaderPage() {
           </div>
 
           <div className="field-group">
-            <label className="field-label" htmlFor="dl-proxy">Proxy (İsteğe Bağlı)</label>
+            <label className="field-label" htmlFor="dl-proxy">{t("dl.proxyLabel")}</label>
             <input id="dl-proxy" className="input mono" placeholder="http://127.0.0.1:8080" value={proxy} onChange={(e) => setProxy(e.target.value)} />
           </div>
         </div>
 
         <label className="row" style={{ fontSize: "13px", cursor: "pointer" }}>
           <input type="checkbox" checked={audioOnly} onChange={(e) => setAudioOnly(e.target.checked)} />
-          Yalnızca Ses İndir (.m4a olarak çıkar)
+          {t("dl.audioOnly")}
         </label>
       </section>
 
@@ -125,14 +125,14 @@ export function DownloaderPage() {
         <section className="glass-panel section-card">
           <h2 className="section-title">{inspect.title}</h2>
           <div className="row" style={{ marginBottom: 12, flexWrap: "wrap" }}>
-            {inspect.uploader && <span className="pill">Kanal: {inspect.uploader}</span>}
-            {inspect.duration_seconds && <span className="pill">Süre: {formatDuration(inspect.duration_seconds)}</span>}
-            {inspect.is_playlist && <span className="pill cyan">Oynatma Listesi ({inspect.playlist_count} öğe)</span>}
+            {inspect.uploader && <span className="pill">{t("dl.channel", { name: inspect.uploader })}</span>}
+            {inspect.duration_seconds && <span className="pill">{t("dl.duration", { dur: formatDuration(inspect.duration_seconds) })}</span>}
+            {inspect.is_playlist && <span className="pill cyan">{t("dl.playlist", { count: inspect.playlist_count })}</span>}
           </div>
 
           {!audioOnly && inspect.formats.length > 0 && (
             <div className="field-group">
-              <label className="field-label" htmlFor="dl-fmt">Video Kalitesi / Formatı</label>
+              <label className="field-label" htmlFor="dl-fmt">{t("dl.formatLabel")}</label>
               <select id="dl-fmt" className="select" value={selectedFormat} onChange={(e) => setSelectedFormat(e.target.value)}>
                 {inspect.formats.map((f) => (
                   <option key={f.format_id} value={f.format_id}>

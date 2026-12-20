@@ -4,6 +4,7 @@ import { api, isTauriRuntime } from "./api/tauri";
 import { ActivityConsole } from "./components/ActivityConsole";
 import { HardwareHud } from "./components/HardwareHud";
 import { Sidebar } from "./components/Sidebar";
+import { I18nProvider } from "./i18n";
 import { AiStudioPage } from "./pages/AiStudioPage";
 import { ConverterPage } from "./pages/ConverterPage";
 import { DownloaderPage } from "./pages/DownloaderPage";
@@ -58,21 +59,23 @@ export function App() {
   const activeJobCount = activeJobs.length;
 
   return (
-    <div className="studio-shell">
-      <Sidebar activeTab={activeTab} onSelectTab={setActiveTab} activeJobCount={activeJobCount} />
-      <div className="studio-main">
-        <HardwareHud hud={hud} activeJob={activeJobs[0] ?? null} onRefresh={refreshHud} />
-        <main className="workspace-scroll">
-          {activeTab === "converter" && <ConverterPage presets={presets} />}
-          {activeTab === "toolbox" && <ToolboxPage presets={presets} />}
-          {activeTab === "ai_studio" && <AiStudioPage />}
-          {activeTab === "recorder" && <RecorderPage />}
-          {activeTab === "downloader" && <DownloaderPage />}
-          {activeTab === "metadata" && <MetadataAuditPage />}
-        </main>
-        <ActivityConsole logs={logs} jobs={jobs} onCancelJob={handleCancelJob} />
+    <I18nProvider>
+      <div className="studio-shell">
+        <Sidebar activeTab={activeTab} onSelectTab={setActiveTab} activeJobCount={activeJobCount} />
+        <div className="studio-main">
+          <HardwareHud hud={hud} activeJob={activeJobs[0] ?? null} onRefresh={refreshHud} />
+          <main className="workspace-scroll">
+            {activeTab === "converter" && <ConverterPage presets={presets} />}
+            {activeTab === "toolbox" && <ToolboxPage presets={presets} />}
+            {activeTab === "ai_studio" && <AiStudioPage />}
+            {activeTab === "recorder" && <RecorderPage />}
+            {activeTab === "downloader" && <DownloaderPage />}
+            {activeTab === "metadata" && <MetadataAuditPage />}
+          </main>
+          <ActivityConsole logs={logs} jobs={jobs} onCancelJob={handleCancelJob} />
+        </div>
       </div>
-    </div>
+    </I18nProvider>
   );
 }
 

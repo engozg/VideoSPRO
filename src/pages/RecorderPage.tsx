@@ -1,11 +1,13 @@
 import { Camera, Eraser, Mic, Monitor, PenTool, RefreshCw, Square, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, formatBytes } from "../api/tauri";
+import { useI18n } from "../i18n";
 import type { CaptureSourcesReport, RecordingFileEntry } from "../types/studio";
 
 type RecordMode = "screen" | "screen_pip" | "audio_only";
 
 export function RecorderPage() {
+  const { t } = useI18n();
   const [sources, setSources] = useState<CaptureSourcesReport | null>(null);
   const [recordings, setRecordings] = useState<RecordingFileEntry[]>([]);
   const [mode, setMode] = useState<RecordMode>("screen");
@@ -22,7 +24,6 @@ export function RecorderPage() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Live annotation canvas
   const [showBoard, setShowBoard] = useState(false);
   const [penColor, setPenColor] = useState("#0a84ff");
   const [penSize, setPenSize] = useState(4);
@@ -47,7 +48,7 @@ export function RecorderPage() {
       }
       if (!outputPath && dirs.recordings) {
         const ext = mode === "audio_only" ? "m4a" : "mov";
-        setOutputPath(`${dirs.recordings}/VideoSPRO_Kayit_${Date.now()}.${ext}`);
+        setOutputPath(`${dirs.recordings}/VideoSPRO_Rec_${Date.now()}.${ext}`);
       }
     } catch (e) {
       setErrorMsg(String(e));
@@ -163,30 +164,28 @@ export function RecorderPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">ScreenCaptureKit Ekran &amp; Ses Kaydı</h1>
-          <p className="page-desc">
-            Ekran, Ekran + Kamera (PiP) ve sadece ses (.m4a) kaydı — geri sayım ve canlı işaretleme tahtası ile.
-          </p>
+          <h1 className="page-title">{t("rec.title")}</h1>
+          <p className="page-desc">{t("rec.desc")}</p>
         </div>
         <div className="row">
           {countdownRemaining !== null && (
             <span className="pill warn mono tabular" style={{ fontSize: "13px" }}>
-              Başlıyor: {countdownRemaining}s
+              {t("rec.starting", { s: countdownRemaining })}
             </span>
           )}
           <button type="button" className="btn" onClick={() => setShowBoard((v) => !v)}>
-            <PenTool size={14} /> {showBoard ? "Tahtayı Gizle" : "Çizim Tahtası"}
+            <PenTool size={14} /> {showBoard ? t("rec.boardHide") : t("rec.boardShow")}
           </button>
           <button type="button" className="btn" onClick={loadSourcesAndFiles}>
-            <RefreshCw size={14} /> Kaynakları Yenile
+            <RefreshCw size={14} /> {t("rec.refreshSources")}
           </button>
           {activeJobId ? (
             <button type="button" className="btn btn-danger" onClick={handleStop}>
-              <Square size={14} /> Kaydı Durdur ({elapsedSec}s)
+              <Square size={14} /> {t("rec.stop", { s: elapsedSec })}
             </button>
           ) : (
             <button type="button" className="btn btn-primary" onClick={handleStart} disabled={countdownRemaining !== null}>
-              <Video size={14} /> Kaydı Başlat
+              <Video size={14} /> {t("rec.start")}
             </button>
           )}
         </div>
@@ -195,32 +194,32 @@ export function RecorderPage() {
       {errorMsg && <div className="alert-box" style={{ marginBottom: 14 }}>{errorMsg}</div>}
       {sources && !sources.permissionGranted && (
         <div className="alert-box" style={{ marginBottom: 14 }}>
-          <strong>Ekran Kaydı İzni Gerekli:</strong> {sources.errorMessage || "Sistem Ayarları → Gizlilik ve Güvenlik → Ekran Kaydı bölümünden VideoSPRO'ya izin verin."}
+          <strong>{t("rec.permTitle")}</strong> {sources.errorMessage || t("rec.permFallback")}
         </div>
       )}
 
       <div className="grid-2" style={{ marginBottom: 16 }}>
         <section className="glass-panel section-card">
-          <h2 className="section-title"><Monitor size={15} color="var(--accent-primary)" /> Kayıt Modu &amp; Kaynak Ayarları</h2>
+          <h2 className="section-title"><Monitor size={15} color="var(--accent-primary)" /> {t("rec.settingsTitle")}</h2>
 
           <div className="field-group">
-            <span className="field-label">Kayıt Modu</span>
-            <div className="seg-group" role="group" aria-label="Kayıt modu" style={{ width: "100%" }}>
+            <span className="field-label">{t("rec.modeLabel")}</span>
+            <div className="seg-group" role="group" aria-label={t("rec.modeLabel")} style={{ width: "100%" }}>
               <button type="button" className={`seg-btn ${mode === "screen" ? "active" : ""}`} aria-pressed={mode === "screen"} style={{ flex: 1, justifyContent: "center" }} onClick={() => setMode("screen")}>
-                <Monitor size={12} /> Ekran
+                <Monitor size={12} /> {t("rec.modeScreen")}
               </button>
               <button type="button" className={`seg-btn ${mode === "screen_pip" ? "active" : ""}`} aria-pressed={mode === "screen_pip"} style={{ flex: 1, justifyContent: "center" }} onClick={() => setMode("screen_pip")}>
-                <Camera size={12} /> Ekran + PiP
+                <Camera size={12} /> {t("rec.modePip")}
               </button>
               <button type="button" className={`seg-btn ${mode === "audio_only" ? "active" : ""}`} aria-pressed={mode === "audio_only"} style={{ flex: 1, justifyContent: "center" }} onClick={() => setMode("audio_only")}>
-                <Mic size={12} /> Sadece Ses
+                <Mic size={12} /> {t("rec.modeAudio")}
               </button>
             </div>
           </div>
 
           {mode !== "audio_only" && (
             <div className="field-group">
-              <label className="field-label" htmlFor="rec-disp">Ekran Seçimi</label>
+              <label className="field-label" htmlFor="rec-disp">{t("rec.displayLabel")}</label>
               <select
                 id="rec-disp"
                 className="select"
@@ -230,11 +229,11 @@ export function RecorderPage() {
                 {sources?.displays.length ? (
                   sources.displays.map((d) => (
                     <option key={d.displayID} value={d.displayID}>
-                      Ekran #{d.displayID} ({d.width}×{d.height})
+                      {t("rec.displayItem", { id: d.displayID, w: d.width, h: d.height })}
                     </option>
                   ))
                 ) : (
-                  <option value="">Varsayılan Ana Ekran</option>
+                  <option value="">{t("rec.displayDefault")}</option>
                 )}
               </select>
             </div>
@@ -242,14 +241,14 @@ export function RecorderPage() {
 
           {mode === "screen_pip" && (
             <div className="field-group">
-              <label className="field-label" htmlFor="rec-cam">Kamera (PiP Sağ Alt)</label>
+              <label className="field-label" htmlFor="rec-cam">{t("rec.cameraLabel")}</label>
               <select id="rec-cam" className="select" value={selectedCamera} onChange={(e) => setSelectedCamera(e.target.value)}>
                 {sources?.cameras?.length ? (
                   sources.cameras.map((c) => (
                     <option key={c.uniqueID} value={c.uniqueID}>{c.localizedName}</option>
                   ))
                 ) : (
-                  <option value="default">Varsayılan Kamera</option>
+                  <option value="default">{t("rec.cameraDefault")}</option>
                 )}
               </select>
             </div>
@@ -259,14 +258,14 @@ export function RecorderPage() {
             {mode !== "audio_only" && (
               <>
                 <div className="field-group">
-                  <label className="field-label" htmlFor="rec-fps">Kare Hızı</label>
+                  <label className="field-label" htmlFor="rec-fps">{t("rec.fpsLabel")}</label>
                   <select id="rec-fps" className="select" value={fps} onChange={(e) => setFps(Number(e.target.value))}>
                     <option value={30}>30 FPS</option>
                     <option value={60}>60 FPS</option>
                   </select>
                 </div>
                 <div className="field-group">
-                  <label className="field-label" htmlFor="rec-codec">Codec</label>
+                  <label className="field-label" htmlFor="rec-codec">{t("rec.codecLabel")}</label>
                   <select id="rec-codec" className="select" value={codec} onChange={(e) => setCodec(e.target.value as "hevc" | "h264")}>
                     <option value="hevc">HEVC</option>
                     <option value="h264">H.264</option>
@@ -275,11 +274,11 @@ export function RecorderPage() {
               </>
             )}
             <div className="field-group">
-              <label className="field-label" htmlFor="rec-cd">Geri Sayım</label>
+              <label className="field-label" htmlFor="rec-cd">{t("rec.countdownLabel")}</label>
               <select id="rec-cd" className="select" value={countdownSetting} onChange={(e) => setCountdownSetting(Number(e.target.value) as 0 | 3 | 5)}>
-                <option value={0}>Kapalı</option>
-                <option value={3}>3 saniye</option>
-                <option value={5}>5 saniye</option>
+                <option value={0}>{t("rec.cdOff")}</option>
+                <option value={3}>{t("rec.cdSec", { s: 3 })}</option>
+                <option value={5}>{t("rec.cdSec", { s: 5 })}</option>
               </select>
             </div>
           </div>
@@ -287,24 +286,24 @@ export function RecorderPage() {
           <div className="row" style={{ marginBottom: 12, flexWrap: "wrap" }}>
             <label className="row" style={{ fontSize: "13px", cursor: "pointer" }}>
               <input type="checkbox" checked={systemAudio} onChange={(e) => setSystemAudio(e.target.checked)} />
-              Sistem Sesini Yakala
+              {t("rec.systemAudio")}
             </label>
             <label className="row" style={{ fontSize: "13px", cursor: "pointer" }}>
               <input type="checkbox" checked={microphone} onChange={(e) => setMicrophone(e.target.checked)} />
-              Mikrofon Ekle
+              {t("rec.microphone")}
             </label>
           </div>
 
           <div className="field-group" style={{ marginBottom: 0 }}>
-            <label className="field-label" htmlFor="rec-out">Kayıt Çıktı Yolu</label>
+            <label className="field-label" htmlFor="rec-out">{t("rec.outputLabel")}</label>
             <input id="rec-out" className="input mono" value={outputPath} onChange={(e) => setOutputPath(e.target.value)} />
           </div>
         </section>
 
         <section className="glass-panel section-card">
-          <h2 className="section-title">Kaydedilen Dosyalar ({recordings.length})</h2>
+          <h2 className="section-title">{t("rec.filesTitle", { count: recordings.length })}</h2>
           {recordings.length === 0 ? (
-            <div style={{ color: "var(--text-muted)", fontSize: "13px" }}>Henüz kayıt dosyası bulunamadı.</div>
+            <div style={{ color: "var(--text-muted)", fontSize: "13px" }}>{t("rec.filesEmpty")}</div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {recordings.map((rec) => (
@@ -314,7 +313,7 @@ export function RecorderPage() {
                     <div className="tabular" style={{ fontSize: "11px", color: "var(--text-muted)" }}>{formatBytes(rec.size_bytes)}</div>
                   </div>
                   <button type="button" className="btn" style={{ padding: "4px 10px", fontSize: "12px" }} onClick={() => api.revealInFinder(rec.path)}>
-                    Finder&apos;da Aç
+                    {t("common.openFinder")}
                   </button>
                 </div>
               ))}
@@ -327,13 +326,13 @@ export function RecorderPage() {
         <section className="glass-panel section-card">
           <div className="row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
             <h2 className="section-title" style={{ margin: 0 }}>
-              <PenTool size={15} color="var(--accent-primary)" /> Canlı Çizim &amp; Not Tahtası
+              <PenTool size={15} color="var(--accent-primary)" /> {t("rec.boardTitle")}
             </h2>
             <div className="row">
-              <input type="color" value={penColor} onChange={(e) => setPenColor(e.target.value)} aria-label="Kalem rengi" />
-              <input type="range" min={2} max={14} value={penSize} onChange={(e) => setPenSize(Number(e.target.value))} aria-label="Kalem kalınlığı" />
+              <input type="color" value={penColor} onChange={(e) => setPenColor(e.target.value)} aria-label={t("rec.penColorAria")} />
+              <input type="range" min={2} max={14} value={penSize} onChange={(e) => setPenSize(Number(e.target.value))} aria-label={t("rec.penSizeAria")} />
               <button type="button" className="btn" style={{ padding: "4px 10px", fontSize: "12px" }} onClick={clearBoard}>
-                <Eraser size={13} /> Temizle
+                <Eraser size={13} /> {t("rec.clearBoard")}
               </button>
             </div>
           </div>

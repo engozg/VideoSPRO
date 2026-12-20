@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { api, deriveOutputPath, pickDirectory, pickOpenFile, pickOpenFiles } from "../api/tauri";
 import { SplitPreview } from "../components/SplitPreview";
 import { TimelineScrubber, formatTimecode } from "../components/TimelineScrubber";
+import { localizeCatalogItem, useI18n } from "../i18n";
 import type {
   AiModelCatalogItem,
   BatchImageAiItemResult,
@@ -31,6 +32,7 @@ function basename(path: string): string {
 }
 
 export function AiStudioPage() {
+  const { t } = useI18n();
   const [taskType, setTaskType] = useState<AiTaskType>("super_resolution");
   const [inputPath, setInputPath] = useState("");
   const [outputPath, setOutputPath] = useState("");
@@ -74,12 +76,12 @@ export function AiStudioPage() {
   const runPreviewAt = async (timestampSec: number, explicitPath?: string) => {
     const targetPath = (explicitPath ?? inputPath).trim();
     if (!targetPath) {
-      setErrorMsg("Canlı önizleme için bir video veya görsel seçin.");
+      setErrorMsg(t("ai.errPreviewEmpty"));
       return;
     }
     setPreviewBusy(true);
     setErrorMsg(null);
-    setStatusMsg("Metal/CoreML önizleme karesi üretiliyor...");
+    setStatusMsg(t("ai.statusPreviewing"));
     try {
       const pair = await api.extractPreviewPair({
         inputPath: targetPath,
@@ -91,7 +93,12 @@ export function AiStudioPage() {
       });
       setPreview(pair);
       setStatusMsg(
-        `Önizleme hazır (${pair.gpu_name}, ${pair.output_width}×${pair.output_height}, ${pair.elapsed_ms.toFixed(0)} ms)`
+        t("ai.statusPreviewReady", {
+          gpu: pair.gpu_name,
+          w: pair.output_width,
+          h: pair.output_height,
+          ms: pair.elapsed_ms.toFixed(0),
+        })
       );
     } catch (e) {
       setErrorMsg(String(e));
@@ -102,7 +109,7 @@ export function AiStudioPage() {
 
   const handlePickInput = async () => {
     const file = await pickOpenFile([
-      { name: "Medya veya Görsel", extensions: ["mp4", "mov", "mkv", "png", "jpg", "jpeg", "webp"] },
+      { name: t("ai.mediaOrImage"), extensions: ["mp4", "mov", "mkv", "png", "jpg", "jpeg", "webp"] },
     ]);
     if (!file) return;
     setInputPath(file);
@@ -142,7 +149,7 @@ export function AiStudioPage() {
 
   const handlePickCoremlModel = async () => {
     const file = await pickOpenFile([
-      { name: "CoreML Modeli", extensions: ["mlpackage", "mlmodelc", "mlmodel"] },
+      { name: t("ai.coremlFileLabel"), extensions: ["mlpackage", "mlmodelc", "mlmodel"] },
     ]);
     if (file) {
       setCoremlModelPath(file);
@@ -155,12 +162,12 @@ export function AiStudioPage() {
 
   const handleRunAi = async () => {
     if (!inputPath.trim() || !outputPath.trim()) {
-      setErrorMsg("Girdi ve çıktı yollarını girin.");
+      setErrorMsg(t("ai.errPaths"));
       return;
     }
     setBusy(true);
     setErrorMsg(null);
-    setStatusMsg("AI Stüdyo işlemi çalıştırılıyor...");
+    setStatusMsg(t("ai.statusRunning"));
 
     const dur = mediaProbe?.duration_seconds ?? 0;
     const trimActive =
@@ -183,7 +190,7 @@ export function AiStudioPage() {
         start_seconds: trimActive ? trimStart : null,
         end_seconds: trimActive ? trimEnd : null,
       });
-      setStatusMsg(`Tamamlandı (${res.engine_used}, ${res.elapsed_ms} ms): ${res.output_path}`);
+      setStatusMsg(t("ai.statusDone", { engine: res.engine_used, ms: res.elapsed_ms, path: res.output_path }));
     } catch (e) {
       setErrorMsg(String(e));
     } finally {
@@ -192,9 +199,10 @@ export function AiStudioPage() {
   };
 
   const handleDownloadModel = async (item: AiModelCatalogItem) => {
+    const loc = localizeCatalogItem(item, t);
     setDownloadingId(item.id);
     setErrorMsg(null);
-    setStatusMsg(`HTTPS + SHA-256 doğrulamalı model indiriliyor: ${item.name}...`);
+    setStatusMsg(t("ai.statusDownloading", { name: loc.name }));
     try {
       const saved = await api.downloadAiModel(item.url, `${item.id}.mlpackage.zip`, item.sha256);
       const updated = await api.getAiCatalog();
@@ -204,7 +212,7 @@ export function AiStudioPage() {
       }
       setSelectedCatalogId(item.id);
       setEngine("coreml_ane");
-      setStatusMsg(`Doğrulandı ve açıldı: ${saved}`);
+      setStatusMsg(t("ai.statusDownloaded", { path: saved }));
     } catch (e) {
       setStatusMsg(null);
       setErrorMsg(String(e));
@@ -231,6 +239,7 @@ export function AiStudioPage() {
   };
 
   const handleSelectCatalogItem = (item: AiModelCatalogItem) => {
+    const loc = localizeCatalogItem(item, t);
     setSelectedCatalogId(item.id);
     setErrorMsg(null);
 
@@ -264,7 +273,7 @@ export function AiStudioPage() {
       setCoremlModelPath(item.local_path);
     }
 
-    setStatusMsg(`Aktif model seçildi: ${item.name}`);
+    setStatusMsg(t("ai.statusSelected", { name: loc.name }));
   };
 
   const sourceResText = preview
@@ -282,17 +291,15 @@ export function AiStudioPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">AI Stüdyo</h1>
-          <p className="page-desc">
-            CoreML (MLComputeUnits.all — ANE + Metal GPU), 8/16/32px karo planlayıcı ve SSIM sahne korumalı enterpolasyon.
-          </p>
+          <h1 className="page-title">{t("ai.title")}</h1>
+          <p className="page-desc">{t("ai.desc")}</p>
         </div>
         <div className="row">
           <button type="button" className="btn" onClick={handlePreview} disabled={previewBusy}>
-            <Eye size={15} /> {previewBusy ? "Önizleniyor..." : "Önce/Sonra Önizle"}
+            <Eye size={15} /> {previewBusy ? t("ai.previewBusy") : t("ai.previewBtn")}
           </button>
           <button type="button" className="btn btn-primary" onClick={handleRunAi} disabled={busy}>
-            <Play size={15} /> {busy ? "İşleniyor..." : "AI İşlemini Başlat"}
+            <Play size={15} /> {busy ? t("ai.startBusy") : t("ai.startBtn")}
           </button>
         </div>
       </div>
@@ -307,8 +314,8 @@ export function AiStudioPage() {
               <SplitPreview
                 beforeSrc={preview.before_data_uri}
                 afterSrc={preview.after_data_uri}
-                beforeLabel="Orijinal"
-                afterLabel="Önizleme"
+                beforeLabel={t("preview.original")}
+                afterLabel={t("preview.afterShort")}
                 sourceResolution={sourceResText}
                 targetResolution={targetResText}
                 elapsedMs={preview.elapsed_ms}
@@ -331,15 +338,15 @@ export function AiStudioPage() {
               >
                 <Eye size={28} color="var(--text-muted)" />
                 <div style={{ maxWidth: 420, fontSize: "13px", color: "var(--text-secondary)" }}>
-                  Yan yana ve bölünmüş yakınlaştırmalı GPU karşılaştırması için bir video ya da görsel seçin.
+                  {t("ai.emptyStage")}
                 </div>
                 <div className="row">
                   <button type="button" className="btn btn-primary" onClick={handlePickInput}>
-                    <Plus size={14} /> Video veya Görsel Seç
+                    <Plus size={14} /> {t("ai.pickMedia")}
                   </button>
                   {inputPath.trim() && (
                     <button type="button" className="btn" onClick={handlePreview} disabled={previewBusy}>
-                      <Eye size={14} /> Önizlemeyi Oluştur
+                      <Eye size={14} /> {t("ai.createPreview")}
                     </button>
                   )}
                 </div>
@@ -367,7 +374,7 @@ export function AiStudioPage() {
 
           <div className="media-tray">
             <button type="button" className="btn" onClick={handlePickInput}>
-              <Plus size={14} /> Medya Ekle
+              <Plus size={14} /> {t("ai.addMedia")}
             </button>
 
             {inputPath.trim() ? (
@@ -401,7 +408,7 @@ export function AiStudioPage() {
                       {mediaProbe?.duration_seconds
                         ? ` • ${formatTimecode(mediaProbe.duration_seconds)}`
                         : isStillImage
-                          ? " • Durağan Görsel"
+                          ? ` • ${t("ai.stillImage")}`
                           : ""}
                     </div>
                   </div>
@@ -409,7 +416,7 @@ export function AiStudioPage() {
                 <button
                   type="button"
                   className="preview-hud-btn"
-                  aria-label="Medyayı kaldır"
+                  aria-label={t("ai.removeMediaAria")}
                   onClick={handleClearMedia}
                 >
                   <X size={12} />
@@ -417,28 +424,28 @@ export function AiStudioPage() {
               </div>
             ) : (
               <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                Henüz klip seçilmedi. Soldan veya sağ panelden bir dosya seçebilirsiniz.
+                {t("ai.noClipSelected")}
               </span>
             )}
           </div>
         </div>
 
-        <aside className="glass-panel inspector-panel" aria-label="AI Stüdyo parametre denetçisi">
-          <div className="tab-bar" role="tablist" aria-label="AI modülleri" style={{ marginBottom: 4 }}>
+        <aside className="glass-panel inspector-panel" aria-label={t("ai.inspectorAria")}>
+          <div className="tab-bar" role="tablist" aria-label={t("ai.modulesAria")} style={{ marginBottom: 4 }}>
             {[
-              { id: "super_resolution", label: "Süper Çözünürlük (SR)" },
-              { id: "frame_interpolation", label: "Kare Enterpolasyonu (MEMC)" },
-              { id: "audio_denoise", label: "Ses Gürültü Giderme" },
-              { id: "video_stabilization", label: "2-Geçişli Stabilizasyon" },
-            ].map((t) => (
+              { id: "super_resolution", label: t("ai.tab.sr") },
+              { id: "frame_interpolation", label: t("ai.tab.memc") },
+              { id: "audio_denoise", label: t("ai.tab.denoise") },
+              { id: "video_stabilization", label: t("ai.tab.stab") },
+            ].map((tab) => (
               <button
-                key={t.id}
+                key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={taskType === t.id}
-                className={`tab-btn ${taskType === t.id ? "active" : ""}`}
+                aria-selected={taskType === tab.id}
+                className={`tab-btn ${taskType === tab.id ? "active" : ""}`}
                 onClick={() => {
-                  const next = t.id as AiTaskType;
+                  const next = tab.id as AiTaskType;
                   setSelectedCatalogId(null);
                   setTaskType(next);
                   if (inputPath.trim()) {
@@ -447,33 +454,33 @@ export function AiStudioPage() {
                   }
                 }}
               >
-                {t.label}
+                {tab.label}
               </button>
             ))}
           </div>
 
           <h2 className="section-title" style={{ marginBottom: 0 }}>
-            <Sparkles size={15} color="var(--accent-primary)" /> Model &amp; Motor Ayarları
+            <Sparkles size={15} color="var(--accent-primary)" /> {t("ai.settingsTitle")}
           </h2>
 
           <div className="field-group" style={{ marginBottom: 0 }}>
-            <label className="field-label" htmlFor="ai-in">Girdi Video / Görsel</label>
+            <label className="field-label" htmlFor="ai-in">{t("ai.inputLabel")}</label>
             <div className="row">
               <input
                 id="ai-in"
                 className="input mono"
                 value={inputPath}
                 onChange={(e) => setInputPath(e.target.value)}
-                placeholder="/Users/.../girdi.mp4"
+                placeholder="/Users/.../input.mp4"
               />
               <button type="button" className="btn" onClick={handlePickInput}>
-                <FolderOpen size={14} /> Seç
+                <FolderOpen size={14} /> {t("common.select")}
               </button>
             </div>
           </div>
 
           <div className="field-group" style={{ marginBottom: 0 }}>
-            <label className="field-label" htmlFor="ai-engine">Çıkarım Motoru</label>
+            <label className="field-label" htmlFor="ai-engine">{t("ai.engineLabel")}</label>
             <select
               id="ai-engine"
               className="select"
@@ -483,16 +490,16 @@ export function AiStudioPage() {
                 setEngine(e.target.value as "coreml_ane" | "metal_gpu" | "cpu");
               }}
             >
-              <option value="coreml_ane">CoreML (.all — ANE + Metal GPU)</option>
-              <option value="metal_gpu">Metal GPU (CIContext + VideoToolbox)</option>
-              <option value="cpu">CPU Yalnızca (.cpuOnly)</option>
+              <option value="coreml_ane">{t("ai.engine.coreml")}</option>
+              <option value="metal_gpu">{t("ai.engine.metal")}</option>
+              <option value="cpu">{t("ai.engine.cpu")}</option>
             </select>
           </div>
 
           {taskType === "super_resolution" && (
             <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">Ölçek Çarpanı</span>
-              <div className="seg-group" role="group" aria-label="Ölçek çarpanı">
+              <span className="field-label">{t("ai.scaleLabel")}</span>
+              <div className="seg-group" role="group" aria-label={t("ai.scaleLabel")}>
                 {[1, 2, 4].map((val) => (
                   <button
                     key={val}
@@ -511,8 +518,8 @@ export function AiStudioPage() {
 
           {taskType === "frame_interpolation" && (
             <div className="field-group" style={{ marginBottom: 0 }}>
-              <span className="field-label">FPS Çarpanı</span>
-              <div className="seg-group" role="group" aria-label="FPS çarpanı">
+              <span className="field-label">{t("ai.fpsMultLabel")}</span>
+              <div className="seg-group" role="group" aria-label={t("ai.fpsMultLabel")}>
                 {[2, 4].map((val) => (
                   <button
                     key={val}
@@ -532,7 +539,7 @@ export function AiStudioPage() {
           {taskType === "frame_interpolation" ? (
             <div className="field-group" style={{ marginBottom: 0 }}>
               <label className="field-label" htmlFor="ai-ssim">
-                Sahne Kesimi SSIM Eşiği: <span className="mono">{minSsim.toFixed(2)}</span>
+                {t("ai.ssimLabel")} <span className="mono">{minSsim.toFixed(2)}</span>
               </label>
               <input
                 id="ai-ssim"
@@ -548,7 +555,7 @@ export function AiStudioPage() {
             <div className="grid-2" style={{ gap: 10 }}>
               <div className="field-group" style={{ marginBottom: 0 }}>
                 <label className="field-label" htmlFor="ai-sharp">
-                  Keskinlik: <span className="mono">{sharpness.toFixed(2)}</span>
+                  {t("ai.sharpnessLabel")} <span className="mono">{sharpness.toFixed(2)}</span>
                 </label>
                 <input
                   id="ai-sharp"
@@ -562,7 +569,7 @@ export function AiStudioPage() {
               </div>
               <div className="field-group" style={{ marginBottom: 0 }}>
                 <label className="field-label" htmlFor="ai-denoise">
-                  Gürültü: <span className="mono">{denoiseStrength.toFixed(2)}</span>
+                  {t("ai.denoiseLabel")} <span className="mono">{denoiseStrength.toFixed(2)}</span>
                 </label>
                 <input
                   id="ai-denoise"
@@ -579,7 +586,7 @@ export function AiStudioPage() {
 
           <div className="field-group" style={{ marginBottom: 0 }}>
             <label className="field-label" htmlFor="ai-mlmodel">
-              Özel CoreML Modeli (.mlpackage / .mlmodelc)
+              {t("ai.customModel")}
             </label>
             <div className="row">
               <input
@@ -596,22 +603,29 @@ export function AiStudioPage() {
           </div>
 
           <div className="field-group" style={{ marginBottom: 0 }}>
-            <label className="field-label" htmlFor="ai-out">Dışa Aktarma Dosyası</label>
+            <label className="field-label" htmlFor="ai-out">{t("ai.exportLabel")}</label>
             <input
               id="ai-out"
               className="input mono"
               value={outputPath}
               onChange={(e) => setOutputPath(e.target.value)}
-              placeholder="/Users/.../cikti_ai.mp4"
+              placeholder="/Users/.../output_ai.mp4"
             />
           </div>
 
           {tilePlan && (
             <div className="glass-card" style={{ padding: 10, fontSize: "11.5px", color: "var(--text-secondary)" }}>
               <Cpu size={13} style={{ verticalAlign: "middle", marginRight: 6 }} />
-              <strong>Karo ({sourceWidth}×{sourceHeight} → {tilePlan.scale}x):</strong>{" "}
-              {tilePlan.alignmentMultiple}px hizalı ({tilePlan.alignedWidth}×{tilePlan.alignedHeight}) •{" "}
-              {tilePlan.tiles.length} karo • {tilePlan.overlap}px
+              {t("ai.tileInfo", {
+                sw: sourceWidth,
+                sh: sourceHeight,
+                scale: tilePlan.scale,
+                align: tilePlan.alignmentMultiple,
+                aw: tilePlan.alignedWidth,
+                ah: tilePlan.alignedHeight,
+                count: tilePlan.tiles.length,
+                overlap: tilePlan.overlap,
+              })}
             </div>
           )}
 
@@ -623,7 +637,7 @@ export function AiStudioPage() {
               onClick={handlePreview}
               disabled={previewBusy}
             >
-              <Eye size={14} /> Önizle
+              <Eye size={14} /> {t("ai.previewShort")}
             </button>
             <button
               type="button"
@@ -632,7 +646,7 @@ export function AiStudioPage() {
               onClick={handleRunAi}
               disabled={busy}
             >
-              <Play size={14} /> {busy ? "İşleniyor..." : "Başlat"}
+              <Play size={14} /> {busy ? t("ai.startBusy") : t("ai.startShort")}
             </button>
           </div>
         </aside>
@@ -641,13 +655,14 @@ export function AiStudioPage() {
       <section className="glass-panel section-card">
         <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
           <h2 className="section-title" style={{ margin: 0 }}>
-            <ShieldCheck size={15} color="var(--accent-primary)" /> Güvenli Model Kataloğu (Strict HTTPS + SHA-256)
+            <ShieldCheck size={15} color="var(--accent-primary)" /> {t("ai.catalogTitle")}
           </h2>
-          <span style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>Seçmek için bir karta tıklayın</span>
+          <span style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>{t("ai.catalogHint")}</span>
         </div>
         <div className="grid-2">
-          {catalog.map((item) => {
-            const active = isCatalogItemActive(item);
+          {catalog.map((raw) => {
+            const item = localizeCatalogItem(raw, t);
+            const active = isCatalogItemActive(raw);
             return (
               <div
                 key={item.id}
@@ -656,11 +671,11 @@ export function AiStudioPage() {
                 aria-pressed={active}
                 className={`glass-card catalog-card ${active ? "selected" : ""}`}
                 style={{ padding: 14 }}
-                onClick={() => handleSelectCatalogItem(item)}
+                onClick={() => handleSelectCatalogItem(raw)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    handleSelectCatalogItem(item);
+                    handleSelectCatalogItem(raw);
                   }
                 }}
               >
@@ -669,11 +684,11 @@ export function AiStudioPage() {
                   <div className="row" style={{ gap: 6 }}>
                     {active && (
                       <span className="pill cyan" style={{ fontSize: "11px" }}>
-                        <Check size={11} /> Seçili
+                        <Check size={11} /> {t("ai.selectedBadge")}
                       </span>
                     )}
                     <span className={`pill ${item.downloaded ? "ok" : "cyan"}`} style={{ fontSize: "11px" }}>
-                      {item.downloaded ? "Hazır" : `${item.size_mb} MB`}
+                      {item.downloaded ? t("ai.readyBadge") : `${item.size_mb} MB`}
                     </span>
                   </div>
                 </div>
@@ -681,7 +696,7 @@ export function AiStudioPage() {
                   {item.description}
                 </p>
                 <div className="row" style={{ justifyContent: "space-between", fontSize: "11px", color: "var(--text-muted)" }}>
-                  <span className="mono">{item.backend} • {item.alignment_multiple}px hiza</span>
+                  <span className="mono">{item.backend} • {t("ai.alignSuffix", { n: item.alignment_multiple })}</span>
                   {!item.downloaded && item.sha256 !== "builtin" && (
                     <button
                       type="button"
@@ -690,11 +705,11 @@ export function AiStudioPage() {
                       style={{ padding: "4px 10px", fontSize: "11.5px" }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDownloadModel(item);
+                        handleDownloadModel(raw);
                       }}
                     >
                       <Download size={12} />{" "}
-                      {downloadingId === item.id ? "İndiriliyor..." : "HTTPS İndir & Doğrula"}
+                      {downloadingId === item.id ? t("ai.downloadingBtn") : t("ai.downloadBtn")}
                     </button>
                   )}
                 </div>
@@ -706,7 +721,7 @@ export function AiStudioPage() {
       <section className="glass-panel section-card" style={{ marginTop: 16 }}>
         <div className="row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
           <h2 className="section-title" style={{ margin: 0 }}>
-            <Sparkles size={15} color="var(--accent-primary)" /> Toplu Görsel AI (Image AI)
+            <Sparkles size={15} color="var(--accent-primary)" /> {t("ai.batchImgTitle")}
           </h2>
           <div className="row">
             <button
@@ -714,7 +729,7 @@ export function AiStudioPage() {
               className="btn"
               onClick={async () => {
                 const files = await pickOpenFiles([
-                  { name: "Görseller", extensions: ["png", "jpg", "jpeg", "webp"] },
+                  { name: t("common.images"), extensions: ["png", "jpg", "jpeg", "webp"] },
                 ]);
                 if (files.length === 0) return;
                 setBatchImgs((prev) => Array.from(new Set([...prev, ...files])));
@@ -724,7 +739,7 @@ export function AiStudioPage() {
                 }
               }}
             >
-              <Plus size={14} /> Görsel Ekle ({batchImgs.length})
+              <Plus size={14} /> {t("ai.batchImgAdd", { count: batchImgs.length })}
             </button>
             <button
               type="button"
@@ -745,7 +760,7 @@ export function AiStudioPage() {
                   });
                   setBatchImgResults(res);
                   const okCount = res.filter((r) => r.success).length;
-                  setStatusMsg(`Toplu Görsel AI tamamlandı: ${okCount}/${res.length} görsel işlendi.`);
+                  setStatusMsg(t("ai.batchImgDone", { ok: okCount, total: res.length }));
                 } catch (e) {
                   setErrorMsg(String(e));
                 } finally {
@@ -753,14 +768,14 @@ export function AiStudioPage() {
                 }
               }}
             >
-              <Play size={14} /> {batchImgBusy ? "İşleniyor..." : "Toplu İyileştir"}
+              <Play size={14} /> {batchImgBusy ? t("ai.startBusy") : t("ai.batchImgRun")}
             </button>
           </div>
         </div>
         <div className="row" style={{ marginBottom: batchImgResults.length ? 10 : 0 }}>
           <input
             className="input mono"
-            placeholder="Çıktı klasörü (/Users/.../VideoSPRO_ImageAI)"
+            placeholder={t("ai.batchImgOutPlaceholder")}
             value={batchImgOutDir}
             onChange={(e) => setBatchImgOutDir(e.target.value)}
           />
@@ -781,7 +796,7 @@ export function AiStudioPage() {
               <div key={r.input_path} className="glass-card row" style={{ padding: "6px 10px", justifyContent: "space-between", fontSize: "12px" }}>
                 <span className="mono">{basename(r.input_path)}</span>
                 <span className={`pill ${r.success ? "ok" : "warn"}`} style={{ fontSize: "11px" }}>
-                  {r.success ? r.engine_used ?? "Hazır" : r.error ?? "Hata"}
+                  {r.success ? r.engine_used ?? t("ai.readyBadge") : r.error ?? t("common.error")}
                 </span>
               </div>
             ))}

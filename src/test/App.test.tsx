@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { api, deriveOutputPath, formatBytes, formatDuration } from "../api/tauri";
 import { HardwareHud } from "../components/HardwareHud";
 import { SplitPreview } from "../components/SplitPreview";
 import { TimelineScrubber } from "../components/TimelineScrubber";
+import { LOCALES_MAP, STORAGE_KEY, SUPPORTED_LOCALES } from "../i18n";
 import { AiStudioPage } from "../pages/AiStudioPage";
 
 describe("VideoSPRO Studio UI & Yardımcılar", () => {
@@ -199,5 +200,43 @@ describe("VideoSPRO Studio UI & Yardımcılar", () => {
       />
     );
     expect(screen.getByText("14.2x • 421 FPS")).toBeInTheDocument();
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("6 dil sözlüğünde (TR, EN, DE, FR, ES, IT) tam anahtar eşitliği ve boş olmayan metinler bulunur", () => {
+    const baseKeys = Object.keys(LOCALES_MAP.tr).sort();
+    expect(SUPPORTED_LOCALES.map((l) => l.code)).toEqual(["tr", "en", "de", "fr", "es", "it"]);
+    for (const loc of SUPPORTED_LOCALES) {
+      const dict = LOCALES_MAP[loc.code];
+      expect(Object.keys(dict).sort()).toEqual(baseKeys);
+      for (const k of baseKeys) {
+        expect(dict[k as keyof typeof dict].trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("yan menüdeki dil seçici tüm 6 dili canlı değiştirir ve localStorage içinde saklar", () => {
+    vi.stubGlobal("__TAURI_INTERNALS__", undefined);
+    render(<App />);
+    const langSelect = screen.getByLabelText("Arayüz dili") as HTMLSelectElement;
+
+    const checks: Array<{ code: string; heading: string; label: string }> = [
+      { code: "en", heading: "Video & Audio Converter", label: "Interface language" },
+      { code: "de", heading: "Video- & Audiokonverter", label: "Oberflächensprache" },
+      { code: "fr", heading: "Convertisseur Vidéo & Audio", label: "Langue de l'interface" },
+      { code: "es", heading: "Convertidor de Vídeo y Audio", label: "Idioma de la interfaz" },
+      { code: "it", heading: "Convertitore Video & Audio", label: "Lingua interfaccia" },
+      { code: "tr", heading: "Video & Ses Dönüştürücü", label: "Arayüz dili" },
+    ];
+
+    for (const c of checks) {
+      fireEvent.change(langSelect, { target: { value: c.code } });
+      expect(screen.getByText(c.heading)).toBeInTheDocument();
+      expect(langSelect).toHaveAttribute("aria-label", c.label);
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBe(c.code);
+    }
   });
 });

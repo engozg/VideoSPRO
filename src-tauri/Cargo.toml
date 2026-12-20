@@ -1,6 +1,6 @@
 [package]
 name = "videospro"
-version = "1.0.0"
+version = "1.1.0"
 description = "VideoSPRO — Apple Silicon Medya & AI Stüdyosu"
 authors = ["VideoSPRO"]
 edition = "2021"

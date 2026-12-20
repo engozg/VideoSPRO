@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Terminal, XCircle } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "../i18n";
 import type { JobProgressEvent, LogEntry } from "../types/studio";
 
 interface ActivityConsoleProps {
@@ -9,12 +10,13 @@ interface ActivityConsoleProps {
 }
 
 export function ActivityConsole({ logs, jobs, onCancelJob }: ActivityConsoleProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const jobList = Object.values(jobs);
   const activeJobs = jobList.filter((j) => j.status === "running");
 
   return (
-    <section className="console-drawer" aria-label="Türkçe işlem ve günlük konsolu">
+    <section className="console-drawer" aria-label={t("console.ariaLabel")}>
       <div
         className="console-header"
         role="button"
@@ -26,9 +28,9 @@ export function ActivityConsole({ logs, jobs, onCancelJob }: ActivityConsoleProp
       >
         <div className="row">
           <Terminal size={14} color="var(--accent-primary)" />
-          <strong>İşlem &amp; Türkçe Günlük Konsolu</strong>
+          <strong>{t("console.title")}</strong>
           <span className="pill" style={{ padding: "2px 8px", fontSize: "11px" }}>
-            {activeJobs.length} aktif • {logs.length} kayıt
+            {t("console.counts", { active: activeJobs.length, logs: logs.length })}
           </span>
         </div>
         <div className="row">
@@ -65,7 +67,7 @@ export function ActivityConsole({ logs, jobs, onCancelJob }: ActivityConsoleProp
                         style={{ padding: "2px 8px", fontSize: "11px" }}
                         onClick={() => onCancelJob(job.job_id)}
                       >
-                        <XCircle size={12} /> Durdur
+                        <XCircle size={12} /> {t("console.stop")}
                       </button>
                     )}
                   </div>
@@ -75,7 +77,7 @@ export function ActivityConsole({ logs, jobs, onCancelJob }: ActivityConsoleProp
           )}
 
           {logs.length === 0 ? (
-            <div style={{ color: "var(--text-muted)" }}>Henüz kayıt yok. Bir işlem başlattığınızda tüm Türkçe tanılama kayıtları burada listelenir.</div>
+            <div style={{ color: "var(--text-muted)" }}>{t("console.empty")}</div>
           ) : (
             logs
               .slice()

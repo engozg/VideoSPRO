@@ -1,5 +1,6 @@
 import { Columns2, Maximize2, Minus, Plus, RefreshCw, SplitSquareHorizontal } from "lucide-react";
 import { useRef, useState } from "react";
+import { useI18n } from "../i18n";
 
 interface SplitPreviewProps {
   beforeSrc: string;
@@ -17,8 +18,8 @@ interface SplitPreviewProps {
 export function SplitPreview({
   beforeSrc,
   afterSrc,
-  beforeLabel = "Orijinal",
-  afterLabel = "Önizleme (Metal / AI)",
+  beforeLabel,
+  afterLabel,
   sourceResolution,
   targetResolution,
   elapsedMs,
@@ -26,6 +27,9 @@ export function SplitPreview({
   onRefresh,
   defaultMode = "split",
 }: SplitPreviewProps) {
+  const { t } = useI18n();
+  const resolvedBefore = beforeLabel ?? t("preview.original");
+  const resolvedAfter = afterLabel ?? t("preview.defaultAfter");
   const [mode, setMode] = useState<"split" | "side_by_side">(defaultMode);
   const [splitPct, setSplitPct] = useState(50);
   const [zoom, setZoom] = useState(100);
@@ -113,7 +117,7 @@ export function SplitPreview({
     <div>
       <div className="preview-topbar" style={{ marginBottom: 8 }}>
         <div className="row" style={{ gap: 8 }}>
-          <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-primary)" }}>{beforeLabel}</span>
+          <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-primary)" }}>{resolvedBefore}</span>
           {sourceResolution && (
             <span className="mono tabular" style={{ fontSize: "11.5px", color: "var(--text-secondary)" }}>
               {sourceResolution}
@@ -121,14 +125,14 @@ export function SplitPreview({
           )}
         </div>
 
-        <div className="seg-group" role="group" aria-label="Önizleme görünüm modu">
+        <div className="seg-group" role="group" aria-label={t("preview.modeGroup")}>
           <button
             type="button"
             className={`seg-btn ${mode === "split" ? "active" : ""}`}
             aria-pressed={mode === "split"}
             onClick={() => setMode("split")}
           >
-            <SplitSquareHorizontal size={13} /> Bölünmüş
+            <SplitSquareHorizontal size={13} /> {t("preview.modeSplit")}
           </button>
           <button
             type="button"
@@ -136,7 +140,7 @@ export function SplitPreview({
             aria-pressed={mode === "side_by_side"}
             onClick={() => setMode("side_by_side")}
           >
-            <Columns2 size={13} /> Yan Yana
+            <Columns2 size={13} /> {t("preview.modeSideBySide")}
           </button>
         </div>
 
@@ -147,7 +151,7 @@ export function SplitPreview({
             </span>
           )}
           <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-secondary)" }}>
-            {afterLabel}
+            {resolvedAfter}
             {typeof elapsedMs === "number" ? ` • ${elapsedMs.toFixed(0)} ms` : ""}
           </span>
         </div>
@@ -156,7 +160,7 @@ export function SplitPreview({
       <div
         ref={stageRef}
         className="preview-stage"
-        aria-label="Önce ve sonra görsel karşılaştırması"
+        aria-label={t("preview.stageAria")}
         style={{ cursor: zoom > 100 ? "grab" : "default" }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -166,7 +170,7 @@ export function SplitPreview({
       >
         {mode === "split" ? (
           <div className="split-wrap">
-            <img src={afterSrc} alt={afterLabel} className="split-img" style={imgTransformStyle} draggable={false} />
+            <img src={afterSrc} alt={resolvedAfter} className="split-img" style={imgTransformStyle} draggable={false} />
             <div
               style={{
                 position: "absolute",
@@ -175,7 +179,7 @@ export function SplitPreview({
                 pointerEvents: "none",
               }}
             >
-              <img src={beforeSrc} alt={beforeLabel} className="split-img" style={imgTransformStyle} draggable={false} />
+              <img src={beforeSrc} alt={resolvedBefore} className="split-img" style={imgTransformStyle} draggable={false} />
             </div>
             <div
               data-divider-handle="true"
@@ -205,33 +209,33 @@ export function SplitPreview({
               className="pill"
               style={{ position: "absolute", top: 10, left: 10, background: "rgba(9,9,11,0.78)" }}
             >
-              {beforeLabel}
+              {resolvedBefore}
             </span>
             <span
               className="pill cyan"
               style={{ position: "absolute", top: 10, right: 10, background: "rgba(9,9,11,0.78)" }}
             >
-              {afterLabel}
+              {resolvedAfter}
             </span>
           </div>
         ) : (
           <div className="preview-pane-grid">
             <div className="preview-pane">
-              <img src={beforeSrc} alt={beforeLabel} className="split-img" style={imgTransformStyle} draggable={false} />
+              <img src={beforeSrc} alt={resolvedBefore} className="split-img" style={imgTransformStyle} draggable={false} />
               <span
                 className="pill"
                 style={{ position: "absolute", top: 10, left: 10, background: "rgba(9,9,11,0.78)" }}
               >
-                {beforeLabel}
+                {resolvedBefore}
               </span>
             </div>
             <div className="preview-pane">
-              <img src={afterSrc} alt={afterLabel} className="split-img" style={imgTransformStyle} draggable={false} />
+              <img src={afterSrc} alt={resolvedAfter} className="split-img" style={imgTransformStyle} draggable={false} />
               <span
                 className="pill cyan"
                 style={{ position: "absolute", top: 10, right: 10, background: "rgba(9,9,11,0.78)" }}
               >
-                {afterLabel}
+                {resolvedAfter}
               </span>
             </div>
           </div>
@@ -244,9 +248,9 @@ export function SplitPreview({
               className="preview-hud-btn"
               onClick={onRefresh}
               disabled={loading}
-              aria-label="Önizlemeyi yenile"
+              aria-label={t("preview.refreshAria")}
             >
-              <RefreshCw size={12} /> {loading ? "Yenileniyor..." : "Yenile"}
+              <RefreshCw size={12} /> {loading ? t("preview.refreshing") : t("preview.refresh")}
             </button>
           )}
           <button
@@ -254,7 +258,7 @@ export function SplitPreview({
             className="preview-hud-btn"
             onClick={() => handleZoomStep(-25)}
             disabled={zoom <= 25}
-            aria-label="Uzaklaştır"
+            aria-label={t("preview.zoomOutAria")}
           >
             <Minus size={12} />
           </button>
@@ -262,7 +266,7 @@ export function SplitPreview({
             type="button"
             className="preview-hud-btn mono tabular"
             onClick={handleCycleZoom}
-            aria-label="Yakınlaştırma oranı"
+            aria-label={t("preview.zoomRatioAria")}
           >
             %{zoom}
           </button>
@@ -271,7 +275,7 @@ export function SplitPreview({
             className="preview-hud-btn"
             onClick={() => handleZoomStep(25)}
             disabled={zoom >= 400}
-            aria-label="Yakınlaştır"
+            aria-label={t("preview.zoomInAria")}
           >
             <Plus size={12} />
           </button>
@@ -280,9 +284,9 @@ export function SplitPreview({
               type="button"
               className="preview-hud-btn"
               onClick={handleResetView}
-              aria-label="Görünümü sığdır"
+              aria-label={t("preview.fitAria")}
             >
-              <Maximize2 size={11} /> Sığdır
+              <Maximize2 size={11} /> {t("preview.fit")}
             </button>
           )}
         </div>
@@ -291,10 +295,10 @@ export function SplitPreview({
       {mode === "split" && (
         <div className="row" style={{ marginTop: 10 }}>
           <span className="field-label tabular" style={{ minWidth: 120 }}>
-            Karşılaştırma: %{splitPct}
+            {t("preview.comparePct", { pct: splitPct })}
           </span>
           <input
-            aria-label="Karşılaştırma kaydırıcısı"
+            aria-label={t("preview.compareSliderAria")}
             type="range"
             min={0}
             max={100}

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useI18n } from "../i18n";
 
 interface TimelineScrubberProps {
   duration: number;
@@ -30,6 +31,7 @@ export function TimelineScrubber({
   onSeekCommit,
   onTrimChange,
 }: TimelineScrubberProps) {
+  const { t } = useI18n();
   const safeDuration = Math.max(duration, 0.1);
   const safeStart = Math.max(0, Math.min(trimStart, safeDuration));
   const safeEnd = Math.max(safeStart, Math.min(trimEnd > 0 ? trimEnd : safeDuration, safeDuration));
@@ -109,7 +111,7 @@ export function TimelineScrubber({
           <div
             className="timeline-flag"
             role="slider"
-            aria-label="Başlangıç kesim noktası"
+            aria-label={t("timeline.startHandleAria")}
             aria-valuemin={0}
             aria-valuemax={safeDuration}
             aria-valuenow={safeStart}
@@ -120,7 +122,7 @@ export function TimelineScrubber({
           <div
             className="timeline-flag"
             role="slider"
-            aria-label="Bitiş kesim noktası"
+            aria-label={t("timeline.endHandleAria")}
             aria-valuemin={0}
             aria-valuemax={safeDuration}
             aria-valuenow={safeEnd}
@@ -137,7 +139,7 @@ export function TimelineScrubber({
           {formatTimecode(safeStart)}
         </span>
         <span className="mono tabular" style={{ color: "var(--text-primary)", fontWeight: 600 }}>
-          Kare: {formatTimecode(safeCurrent)}
+          {t("timeline.frame", { time: formatTimecode(safeCurrent) })}
         </span>
         <span className="mono tabular" style={{ color: "var(--accent-emerald)" }}>
           {formatTimecode(safeEnd)}
@@ -146,9 +148,9 @@ export function TimelineScrubber({
 
       <div className="row" style={{ gap: 10, marginTop: 6 }}>
         <label className="row" style={{ flex: 1, gap: 6, fontSize: "11px", color: "var(--text-muted)" }}>
-          <span>Oynat</span>
+          <span>{t("timeline.play")}</span>
           <input
-            aria-label="Oynatma konumu"
+            aria-label={t("timeline.playAria")}
             type="range"
             min={0}
             max={safeDuration}
@@ -166,9 +168,9 @@ export function TimelineScrubber({
           />
         </label>
         <label className="row" style={{ gap: 6, fontSize: "11px", color: "var(--text-muted)" }}>
-          <span>Giriş</span>
+          <span>{t("timeline.in")}</span>
           <input
-            aria-label="Başlangıç kesim"
+            aria-label={t("timeline.inAria")}
             type="range"
             min={0}
             max={safeDuration}
@@ -183,9 +185,9 @@ export function TimelineScrubber({
           />
         </label>
         <label className="row" style={{ gap: 6, fontSize: "11px", color: "var(--text-muted)" }}>
-          <span>Çıkış</span>
+          <span>{t("timeline.out")}</span>
           <input
-            aria-label="Bitiş kesim"
+            aria-label={t("timeline.outAria")}
             type="range"
             min={0}
             max={safeDuration}

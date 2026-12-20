@@ -3,12 +3,14 @@ import {
   Cpu,
   Download,
   Film,
+  Globe,
   ShieldCheck,
   Sparkles,
   Video,
   Wrench,
 } from "lucide-react";
 import logoImg from "../assets/videospro-logo.png";
+import { SUPPORTED_LOCALES, useI18n, type Locale, type TranslationKey } from "../i18n";
 import type { StudioTab } from "../types/studio";
 
 interface SidebarProps {
@@ -19,26 +21,28 @@ interface SidebarProps {
 
 const NAV_ITEMS: Array<{
   id: StudioTab;
-  label: string;
-  sub: string;
+  labelKey: TranslationKey;
+  subKey: TranslationKey;
   icon: typeof Film;
 }> = [
-  { id: "converter", label: "Dönüştürücü", sub: "Level-3 VT & Auto Copy", icon: Film },
-  { id: "toolbox", label: "Toolbox & Sıkıştırıcı", sub: "12 Araç & Toplu Kuyruk", icon: Wrench },
-  { id: "ai_studio", label: "AI Stüdyo", sub: "CoreML ANE & Metal", icon: Sparkles },
-  { id: "recorder", label: "Ekran Kaydı", sub: "ScreenCaptureKit", icon: Video },
-  { id: "downloader", label: "Medya İndirici", sub: "yt-dlp & Akış", icon: Download },
-  { id: "metadata", label: "Metadata & Güvenlik", sub: "RCRAFT Denetimi", icon: ShieldCheck },
+  { id: "converter", labelKey: "sidebar.nav.converter", subKey: "sidebar.nav.converterSub", icon: Film },
+  { id: "toolbox", labelKey: "sidebar.nav.toolbox", subKey: "sidebar.nav.toolboxSub", icon: Wrench },
+  { id: "ai_studio", labelKey: "sidebar.nav.ai_studio", subKey: "sidebar.nav.ai_studioSub", icon: Sparkles },
+  { id: "recorder", labelKey: "sidebar.nav.recorder", subKey: "sidebar.nav.recorderSub", icon: Video },
+  { id: "downloader", labelKey: "sidebar.nav.downloader", subKey: "sidebar.nav.downloaderSub", icon: Download },
+  { id: "metadata", labelKey: "sidebar.nav.metadata", subKey: "sidebar.nav.metadataSub", icon: ShieldCheck },
 ];
 
 export function Sidebar({ activeTab, onSelectTab, activeJobCount }: SidebarProps) {
+  const { locale, setLocale, t } = useI18n();
+
   return (
-    <aside className="studio-sidebar" aria-label="Ana stüdyo menüsü">
+    <aside className="studio-sidebar" aria-label={t("sidebar.menuLabel")}>
       <div className="brand-lockup">
-        <img src={logoImg} alt="VideoSPRO logosu" className="brand-logo" />
+        <img src={logoImg} alt="VideoSPRO" className="brand-logo" />
         <div>
           <div className="brand-title">VideoSPRO</div>
-          <div className="brand-sub">RCRAFT Clean-Room v1.0</div>
+          <div className="brand-sub">{t("sidebar.brandSub")}</div>
         </div>
       </div>
 
@@ -56,8 +60,8 @@ export function Sidebar({ activeTab, onSelectTab, activeJobCount }: SidebarProps
             >
               <Icon size={18} />
               <div>
-                <div>{item.label}</div>
-                <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>{item.sub}</div>
+                <div>{t(item.labelKey)}</div>
+                <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>{t(item.subKey)}</div>
               </div>
             </button>
           );
@@ -78,11 +82,29 @@ export function Sidebar({ activeTab, onSelectTab, activeJobCount }: SidebarProps
           style={{ marginTop: 8, justifyContent: "space-between", color: "var(--text-muted)" }}
         >
           <span className="row" style={{ gap: 6 }}>
-            <Activity size={13} /> Aktif İşler
+            <Activity size={13} /> {t("sidebar.activeJobs")}
           </span>
           <strong style={{ color: activeJobCount > 0 ? "var(--accent-primary)" : "var(--text-primary)" }}>
             {activeJobCount}
           </strong>
+        </div>
+        <div className="row" style={{ marginTop: 10, paddingTop: 9, borderTop: "1px solid var(--glass-border)", justifyContent: "space-between", gap: 8 }}>
+          <span className="row" style={{ gap: 6, color: "var(--text-muted)", fontSize: "11.5px" }}>
+            <Globe size={13} />
+            <span>{SUPPORTED_LOCALES.find((l) => l.code === locale)?.label ?? "TR"}</span>
+          </span>
+          <select
+            className="lang-select"
+            aria-label={t("sidebar.languageLabel")}
+            value={locale}
+            onChange={(e) => setLocale(e.target.value as Locale)}
+          >
+            {SUPPORTED_LOCALES.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.nativeName}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
     </aside>

@@ -1,4 +1,5 @@
 import { HardDrive, Shield } from "lucide-react";
+import { useI18n } from "../i18n";
 import type { HardwareHudResponse, JobProgressEvent } from "../types/studio";
 
 interface HardwareHudProps {
@@ -8,7 +9,8 @@ interface HardwareHudProps {
 }
 
 export function HardwareHud({ hud, activeJob, onRefresh }: HardwareHudProps) {
-  const gpu = hud?.native?.gpuName ?? "Apple Metal GPU kontrol ediliyor...";
+  const { t } = useI18n();
+  const gpu = hud?.native?.gpuName ?? t("hud.gpuChecking");
   const vt = hud?.native?.videoToolbox;
   const hasFfmpeg = Boolean(hud?.toolchain?.ffmpeg_path);
   const hasSwift = Boolean(hud?.toolchain?.native_swift_path);
@@ -27,20 +29,20 @@ export function HardwareHud({ hud, activeJob, onRefresh }: HardwareHudProps) {
         </span>
         <span className="hud-item">
           <span className={`status-dot ${vt?.hevcDecode ? "ok" : "warn"}`} />
-          VideoToolbox: {vt?.hevcDecode ? "HEVC/H.264" : "Kontrol ediliyor"}
+          VideoToolbox: {vt?.hevcDecode ? "HEVC/H.264" : t("hud.checking")}
           {vt?.av1Decode ? " + AV1" : ""}
         </span>
         <span className="hud-item">
           <span className={`status-dot ${hasSwift ? "ok" : "warn"}`} />
-          Swift: {hasSwift ? "Hazır" : "Yok"}
+          Swift: {hasSwift ? t("hud.ready") : t("hud.missing")}
         </span>
         <span className="hud-item">
           <span className={`status-dot ${hasFfmpeg ? "ok" : "warn"}`} />
-          FFmpeg: {hasFfmpeg ? "Hazır" : "Yok"}
+          FFmpeg: {hasFfmpeg ? t("hud.ready") : t("hud.missing")}
         </span>
         <span className="hud-item">
           <span className={`status-dot ${hasYtdlp ? "ok" : "warn"}`} />
-          yt-dlp: {hasYtdlp ? "Hazır" : "Yok"}
+          yt-dlp: {hasYtdlp ? t("hud.ready") : t("hud.missing")}
         </span>
       </div>
 
@@ -56,7 +58,7 @@ export function HardwareHud({ hud, activeJob, onRefresh }: HardwareHudProps) {
           <Shield size={12} color="var(--accent-emerald)" /> Strict HTTPS • SHA-256
         </span>
         <button type="button" className="btn" onClick={onRefresh} style={{ padding: "5px 10px", fontSize: "12px" }}>
-          <HardDrive size={13} /> Yenile
+          <HardDrive size={13} /> {t("hud.refresh")}
         </button>
       </div>
     </header>
